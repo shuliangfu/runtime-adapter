@@ -1324,25 +1324,12 @@ bun test tests/
 
 ## 📋 变更日志
 
-### [1.2.1] - 2026-07-22
+### [1.2.5] - 2026-12-22
 
-- **统一测试套件**：删除 `tests/node/` 冒烟集；Deno / Bun / Node 现跑同一套
-  `tests/*.test.ts`（Node 经 `@dreamer/test` 的 Node 后端）。
-- **修复**：`serve()` Node 分支返回 `Promise<ServeHandle>`（listen 异步）；
-  WebSocket 升级 socket 误销毁；undici `Response(101)` RangeError；测试并行竞争
-  （各文件独立 `tests/data/<file>` 子目录）。
-- **`test:node`**：`tsx --test --test-force-exit tests/*.test.ts`。
+- **修复**：Windows 上 `setStdinRaw` 调用 Deno `setRaw(mode)`，不再传入
+  cbreak，方向键以 ANSI 序列送达。Bun 在 TTY 上使用 `stdin.setRawMode`，与 Node
+  相同。
 - 完整说明见 [CHANGELOG](./CHANGELOG.md) · [TEST_REPORT](./TEST_REPORT.md)。
-
-### [1.2.0] - 2026-07-22
-
-- **Node.js 22+** Phase A：file/env/process/network/terminal/system-info +
-  冒烟测试。
-- 加固：CSWSH `allowedOrigins`、WS `maxPayload`/`idleTimeout`、connect/TLS
-  超时、 子进程 `maxOutputBytes`。
-- 性能：Bun 写文件去轮询、流式 `open`、Node-like 路径零拷贝读。
-- 测试：`deno test` / `bun test` / `npm run test:node` / `npm run test:all`。
-  完整说明见 [CHANGELOG](./CHANGELOG.md) · [TEST_REPORT](./TEST_REPORT.md)。
 
 ---
 

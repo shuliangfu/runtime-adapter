@@ -14,6 +14,28 @@ and this project adheres to
 
 ---
 
+## [1.2.5] - 2026-12-22
+
+### Fixed
+
+- **Windows raw stdin**: Deno rejects `stdin.setRaw(true, { cbreak: true })`
+  with "The operation is not supported" because cbreak is a Unix termios flag.
+  `setStdinRaw` now calls `setRaw(mode)` on Windows and leaves cbreak for Linux
+  and macOS. Arrow keys then arrive as ANSI sequences.
+- **Bun raw stdin**: `setStdinRaw` used to return false on Bun, so interactive
+  menus always fell back to typing a number. Bun now uses `stdin.setRawMode` on
+  a TTY, the same native API as Node.
+- Pipes and terminals without a console handle (such as mintty) still return
+  false.
+
+### Verified
+
+- CI
+  [#50970703865](https://github.com/shuliangfu/runtime-adapter/actions/runs/50970703865)
+  green (9/9: Deno, Bun, and Node on Linux, macOS, and Windows)
+
+---
+
 ## [1.2.4] - 2026-11-23
 
 ### Fixed

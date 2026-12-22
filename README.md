@@ -1275,11 +1275,11 @@ See [TEST_REPORT.md](./docs/en-US/TEST_REPORT.md).
 
 ## 📋 Changelog
 
-### [1.0.19] - 2026-06-26
+### [1.2.5] - 2026-12-22
 
-**Fixed**: Deno `serve()` supports synchronous WebSocket 101 responses;
-WebSocket test mock server aligned with Deno upgrade rules. See
-[CHANGELOG](./docs/en-US/CHANGELOG.md) for full history.
+**Fixed**: On Windows, `setStdinRaw` calls Deno `setRaw(mode)` without cbreak,
+so arrow keys arrive as ANSI sequences. Bun uses `stdin.setRawMode` on a TTY,
+the same as Node. See [CHANGELOG](./docs/en-US/CHANGELOG.md) for full history.
 
 ---
 

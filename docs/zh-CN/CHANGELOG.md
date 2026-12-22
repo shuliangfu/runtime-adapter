@@ -13,6 +13,27 @@
 
 ---
 
+## [1.2.5] - 2026-12-22
+
+### 修复
+
+- **Windows 原始模式输入**：Deno 在 Windows 上对
+  `stdin.setRaw(true, { cbreak: true })` 会抛出 "The operation is not
+  supported"，因为 cbreak 是 Unix termios 标志。 `setStdinRaw` 在 Windows
+  上改为调用 `setRaw(mode)`，cbreak 只留给 Linux 和 macOS。方向键以 ANSI
+  序列送达。
+- **Bun 原始模式输入**：`setStdinRaw` 以前在 Bun 上直接返回 false，交互菜单
+  只能输入数字。现在 Bun 在 TTY 上使用 `stdin.setRawMode`，与 Node 相同。
+- 管道以及没有控制台句柄的终端（例如 mintty）仍然返回 false。
+
+### 验证
+
+- CI
+  [#50970703865](https://github.com/shuliangfu/runtime-adapter/actions/runs/50970703865)
+  全绿（9/9：Deno、Bun、Node，覆盖 Linux、macOS、Windows）
+
+---
+
 ## [1.2.4] - 2026-11-23
 
 ### 修复
