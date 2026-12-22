@@ -5,6 +5,7 @@
 
 import { IS_BUN, IS_NODE } from "./detect.ts";
 import { $tr } from "./i18n.ts";
+import { platform } from "./process-info.ts";
 import { getDeno, getProcess } from "./utils.ts";
 // 静态导入 Node.js 模块（仅在 Bun 环境下使用）
 import * as nodeFs from "node:fs";
@@ -202,13 +203,26 @@ export async function readStdin(
 }
 
 /**
- * 设置标准输入为原始模式
+ * Deno 在 Windows 上没有 cbreak（那是 Unix termios 的 ISIG）。
+ * 传入 `{ cbreak: true }` 会抛出 "The operation is not supported"。
+ * Windows 控制台的原始模式就是 `setRaw(mode)`，并打开虚拟终端输入，方向键以 ANSI 序列送达。
+ */
+export function denoRawArgs(
+  os: string,
+  mode: boolean,
+  options?: { cbreak?: boolean },
+): [boolean, { cbreak?: boolean }?] {
+  if (os === "windows" || options == null) return [mode];
+  return [mode, options];
+}
+
+/**
+ * 设置标准输入为原始模式。
+ * Deno、Bun、Node 都走各自的原生 TTY API。
+ * 没有控制台句柄（管道、mintty）时返回 false。
  * @param mode 是否启用原始模式
- * @param options 选项
+ * @param options Unix 上的 cbreak；Windows 会忽略该字段
  * @returns 是否成功设置
- *
- * 注意：Windows 上 Deno.stdin.setRaw 可能抛出 "The operation is not supported"，
- * 此时捕获异常并返回 false，调用方将退化为非 raw 模式读取（仍可正常输入）。
  */
 export function setStdinRaw(
   mode: boolean,
@@ -219,22 +233,20 @@ export function setStdinRaw(
     const stdin = deno.stdin as unknown as {
       setRaw?: (mode: boolean, options?: { cbreak?: boolean }) => void;
     };
-    // Deno.stdin 可能没有 setRaw 方法，需要类型检查
-    if (typeof stdin.setRaw === "function") {
-      try {
-        stdin.setRaw(mode, options);
-        return true;
-      } catch {
-        // Windows 等环境下 setRaw 可能抛出 "The operation is not supported"
-        // 返回 false，调用方将使用非 raw 模式（仍可正常读取输入）
-        return false;
-      }
+    if (typeof stdin.setRaw !== "function") return false;
+    try {
+      const args = denoRawArgs(platform(), mode, options);
+      if (args.length === 2 && args[1] != null) stdin.setRaw(args[0], args[1]);
+      else stdin.setRaw(args[0]);
+      return true;
+    } catch {
+      return false;
     }
-    return false;
   }
 
-  if (IS_NODE) {
-    // Node TTY 原生支持 setRawMode；非 TTY（如 CI/管道）返回 false
+  // Node 与 Bun 都提供 stdin.setRawMode（libuv）。Bun 不能再直接返回 false，
+  // 否则三个运行时里只有 Bun 的菜单永远退回数字选择。
+  if (IS_NODE || IS_BUN) {
     const process = getProcess();
     const stdin = process?.stdin as
       | { isTTY?: boolean; setRawMode?: (mode: boolean) => void }
@@ -247,11 +259,6 @@ export function setStdinRaw(
         return false;
       }
     }
-    return false;
-  }
-
-  if (IS_BUN) {
-    // Bun 可能不支持原始模式
     return false;
   }
 

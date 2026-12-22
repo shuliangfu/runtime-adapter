@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "@dreamer/test";
 import {
+  denoRawArgs,
   getStderr,
   getStdout,
   isStderrTerminal,
@@ -208,6 +209,27 @@ describe("终端 API", () => {
       // 这是正常的，因为 stdin 在测试环境中可能不可用，导致操作无法完成
       sanitizeOps: false, // 禁用异步操作泄漏检查（op_read）
       sanitizeResources: false, // 禁用资源句柄泄漏检查
+    });
+  });
+
+  describe("denoRawArgs", () => {
+    it("Windows 不把 cbreak 传给 Deno.setRaw", () => {
+      expect(denoRawArgs("windows", true, { cbreak: true })).toEqual([true]);
+    });
+
+    it("Unix 保留 cbreak", () => {
+      expect(denoRawArgs("linux", true, { cbreak: true })).toEqual([
+        true,
+        { cbreak: true },
+      ]);
+      expect(denoRawArgs("darwin", true, { cbreak: true })).toEqual([
+        true,
+        { cbreak: true },
+      ]);
+    });
+
+    it("未传选项时只传 mode", () => {
+      expect(denoRawArgs("linux", false)).toEqual([false]);
     });
   });
 
